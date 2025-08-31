@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>🚛 Simulador Financeiro de Caminhão</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  
+  <!-- Chart.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Firebase (Compat para facilitar em <script>) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- jsPDF + autotable -->
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.1"></script>
+
+  <!-- SheetJS (Excel) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Seu script -->
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Finanças do Caminhoneiro</h1>
+    <p>Controle completo das finanças e performance do seu caminhão!</p>
+  </header>
+
+  <div class="container">
+    <!-- Botão único de tema -->
+    <button id="toggleTheme" class="theme-btn" title="Alternar tema">🌙</button>
+
+    <!-- Autenticação / Info usuário -->
+    <section class="auth-section">
+      <button id="btnLogin">Entrar (anônimo)</button>
+      <span id="userInfo"></span>
+      <small id="cloudStatus" class="muted"></small>
+    </section>
+
+    <!-- Seleção de Motorista -->
+    <section>
+      <h2>Seleção de Motorista</h2>
+      <label for="motoristaSelect">Escolha um motorista:</label>
+      <select id="motoristaSelect"></select>
+      <div class="row gap">
+        <button id="adicionarMotoristaBtn">Adicionar Motorista</button>
+        <button id="removerMotoristaBtn" class="danger">Remover Motorista</button>
+      </div>
+    </section>
+
+    
+
+    <!-- Painel -->
+    <section>
+      <h2>Painel de Controle</h2>
+      <div class="panel">
+        <div>
+          <h3>Saldo Atual</h3>
+          <p id="saldo">R$ 0,00</p>
+        </div>
+        <div>
+          <h3>Meta de Lucro</h3>
+          <p id="metaStatus">Não definida</p>
+        </div>
+        <div>
+          <h3>Receitas x Despesas</h3>
+          <canvas id="financeChart" height="140"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cadastro de Transações -->
+    <section>
+      <h2>Cadastro de Transações</h2>
+      <form id="financeForm">
+        <div class="row">
+          <div class="col">
+            <label for="tipo">Tipo:</label>
+            <select id="tipo" required>
+              <option value="receita">Receita (Frete)</option>
+              <option value="pedagio">Pedágio</option>
+              <option value="combustivel">Combustível</option>
+              <option value="manutencao">Manutenção</option>
+              <option value="transferencia">Transferência</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="descricao">Descrição:</label>
+            <input type="text" id="descricao" required placeholder="Ex: frete SP-RJ">
+          </div>
+          <div class="col">
+            <label for="valor">Valor (numérico):</label>
+            <input type="number" id="valor" required placeholder="Ex: 850">
+          </div>
+        </div>
+        <button type="submit">Adicionar Transação</button>
+      </form>
+
+      <section>
+        <h3>Definir Meta</h3>
+        <input type="number" id="meta" placeholder="Ex: 500">
+        <button id="setMetaBtn">Definir Meta</button>
+      </section>
+    </section>
+
+
+
+  <!-- -->
+  
+
+  <div class="container">
+    <!-- Entradas -->
+    <div class="card">
+      <h2>Parâmetros da Viagem</h2>
+      <label>KMs por viagem</label>
+      <input type="number" id="kmPerTrip" value="500">
+
+      <label>Preço do combustível (R$/L)</label>
+      <input type="number" id="fuelPrice" value="6">
+
+      <label>Consumo (Km/L)</label>
+      <input type="number" id="fuelEfficiency" value="2.5">
+
+      <label>Frete (R$)</label>
+      <input type="number" id="freightValue" value="3500">
+
+      <label>Pedágios (R$)</label>
+      <input type="number" id="tollCost" value="200">
+
+      <label>Manutenção (R$)</label>
+      <input type="number" id="maintenanceCost" value="800">
+
+      <label>Motorista (R$)</label>
+      <input type="number" id="driverCost" value="1200">
+
+      <label>Outros custos (R$)</label>
+      <input type="number" id="otherCosts" value="300">
+
+      <label>Viagens por mês</label>
+      <input type="number" id="tripsPerMonth" value="8">
+    </div>
+
+    <!-- Resumo e gráficos -->
+    <div class="card">
+      <h2>Resumo</h2>
+      <div class="summary">
+        <div>
+          <p>Lucro por Viagem</p>
+          <p id="grossProfit" class="green"></p>
+        </div>
+        <div>
+          <p>Margem</p>
+          <p id="marginPercent" class="blue"></p>
+        </div>
+        <div>
+          <p>Lucro Mensal</p>
+          <p id="monthlyProfit" class="green"></p>
+        </div>
+        <div>
+          <p>Receita Mensal</p>
+          <p id="monthlyRevenue" class="orange"></p>
+        </div>
+      </div>
+
+      <canvas id="pieChart"></canvas>
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+
+
+  <!-- Ações de Relatório -->
+    <section>
+      <h2>Relatórios</h2>
+      <div class="row gap">
+        <button id="btnPdf">Gerar PDF</button>
+        <button id="btnExcel">Gerar Excel</button>
+        <button id="exportBtn">Exportar CSV</button>
+      </div>
+    </section>
+
+    <!-- Histórico -->
+    <section>
+      <h2>Histórico de Transações do Mês</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Tipo</th>
+            <th>Valor</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="historico"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
